@@ -3998,8 +3998,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8def534572c29a14c96544df9d3a493a, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  mobileOnly: []
-  showInEditor: 0
+  mobileOnly:
+  - {fileID: 3880117126328512116}
+  showInEditor: 1
 --- !u!114 &4353502506534850207
 MonoBehaviour:
   m_ObjectHideFlags: 0
