@@ -36,6 +36,9 @@ public class NetworkPlayer : NetworkBehaviour
         NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
     readonly NetworkVariable<float> health = new NetworkVariable<float>(100f,
         NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
+    // facing is synced here (instant flip) instead of through NetworkTransform scale (which blends -1 to 1 and looks like a spin)
+    readonly NetworkVariable<bool> facingLeft = new NetworkVariable<bool>(false,
+        NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
 
     ChalkPlayer chalk;
     ChalkDrawer drawer;
@@ -373,11 +376,17 @@ public class NetworkPlayer : NetworkBehaviour
         {
             PruneOwned();
             if (Mathf.Abs(health.Value - chalk.health) > 0.25f) health.Value = chalk.health;
+            bool left = transform.localScale.x < 0f;
+            if (facingLeft.Value != left) facingLeft.Value = left;
             SendStrokeState();
         }
         else if (chalk)
         {
             chalk.health = health.Value;       // ChalkBodyHealth smooths it
+
+            var sc = transform.localScale;     // instant flip
+            float want = (facingLeft.Value ? -1f : 1f) * Mathf.Abs(sc.x);
+            if (!Mathf.Approximately(sc.x, want)) { sc.x = want; transform.localScale = sc; }
         }
     }
 

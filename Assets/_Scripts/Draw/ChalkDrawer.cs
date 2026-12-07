@@ -380,12 +380,16 @@ public class ChalkDrawer : MonoBehaviour
     {
         if (MPBoard.Instance && MPDrawingPhase) return MPBoard.Instance.CanDraw(p);
 
-        if (playerBorderRadius > 0f && player)
+        if (playerBorderRadius > 0f)
         {
-            if (!bodyCol)
-                foreach (var c in player.GetComponentsInChildren<Collider2D>())
-                    if (!c.isTrigger) { bodyCol = c; break; }
-            if (bodyCol && Vector2.Distance(p, bodyCol.ClosestPoint(p)) <= playerBorderRadius) return false;
+            // border around EVERY player (me and the opponent)
+            foreach (var pl in ChalkPlayer.All)
+            {
+                if (!pl) continue;
+                var col = pl.BodyCollider;
+                if (!col || !col.enabled || !col.attachedRigidbody || !col.attachedRigidbody.simulated) continue;   // dead / hidden
+                if (Vector2.Distance(p, col.ClosestPoint(p)) <= playerBorderRadius) return false;
+            }
         }
 
         return Physics2D.OverlapPoint(p, drawableMask) && !Physics2D.OverlapPoint(p, blockedMask);

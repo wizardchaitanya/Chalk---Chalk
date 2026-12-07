@@ -135,7 +135,7 @@ public class MPLobby : MonoBehaviour
         if (rs.IsHost)
         {
             if (waitingText) waitingText.text = "Waiting for an opponent...";
-            if (roomCodeText) roomCodeText.text = "Invite code: " + rs.RoomCode;
+            if (roomCodeText) roomCodeText.text = rs.RoomCode;
             Status("Room open");
         }
         else

@@ -50,11 +50,21 @@ public class ChalkPlayer : MonoBehaviour
     public bool isRemote;                      // set by NetworkPlayer on the opponent's copy
 
 
+    // every player in the scene (local + opponent). Used by the no-draw border.
+    public static readonly System.Collections.Generic.List<ChalkPlayer> All = new System.Collections.Generic.List<ChalkPlayer>();
+    public Collider2D BodyCollider => bodyCol;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    static void ResetStatics() { All.Clear(); }
+
     void Awake()
     {
+        All.Add(this);
         foreach (var c in GetComponentsInChildren<Collider2D>())
             if (!c.isTrigger) { bodyCol = c; break; }
     }
+
+    void OnDestroy() { All.Remove(this); }
 
     void Update()
     {

@@ -7968,6 +7968,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   practice: 0
+  sharedBoard: 1
   board: {fileID: 1080986460}
   noDrawZones:
   - {fileID: 86414734}
@@ -9059,6 +9060,17 @@ MonoBehaviour:
   rightFogPanel: {fileID: 0}
   instruction: 
   instructionTimer: 
+  sharedPanel: {fileID: 864235623}
+  sharedInstruction: 'Draw anywhere.
+
+    You can''t see your opponent''s lines until
+    the race starts.
+
+    Press DONE when you''re ready.'
+  sharedInstructionTimer: 'Draw anywhere.
+
+    You can''t see your opponent''s lines
+    until the race starts.'
   raceEraseButton: {fileID: 1942030210}
   raceEraseKey: 101
   raceEraseCooldownFill: {fileID: 1803139702}
@@ -9580,7 +9592,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  GlobalObjectIdHash: 1692070957
+  GlobalObjectIdHash: 2300161978
   InScenePlacedSourceGlobalObjectIdHash: 0
   AlwaysReplicateAsRoot: 0
   SynchronizeTransform: 1

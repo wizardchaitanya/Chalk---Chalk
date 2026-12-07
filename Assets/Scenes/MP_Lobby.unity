@@ -5115,7 +5115,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   mapScenes:
-  - MP_Map2_Shared
+  - MP_Map_Shared
   menuSceneName: MainMenu
   browsePanel: {fileID: 1294686782}
   roomButtonPrefab: {fileID: 6385226694093644877, guid: 512ebfce4b3a7b2438f6c2f325efbaad, type: 3}
