@@ -9626,7 +9626,7 @@ MonoBehaviour:
   drawChalkLimit: 60
   flushDelay: 0.6
   resetKey: 114
-  raceEraseCooldown: 10
+  raceEraseCooldown: 20
   countdownText: {fileID: 1340361419}
   resultPanel: {fileID: 1340361420}
   resultText: {fileID: 1340361418}

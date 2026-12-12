@@ -8997,10 +8997,10 @@ MonoBehaviour:
   menuSceneName: MainMenu
   endMode: 1
   drawSeconds: 60
-  drawChalkLimit: 120
+  drawChalkLimit: 60
   flushDelay: 0.6
   resetKey: 114
-  raceEraseCooldown: 10
+  raceEraseCooldown: 20
   countdownText: {fileID: 1340361419}
   resultPanel: {fileID: 1340361420}
   resultText: {fileID: 1340361418}
@@ -10019,6 +10019,10 @@ PrefabInstance:
     - target: {fileID: 434211419363448451, guid: 1022a941861fb754f846c57fbe8027a5, type: 3}
       propertyPath: anchorRadius
       value: 0.7
+      objectReference: {fileID: 0}
+    - target: {fileID: 434211419363448451, guid: 1022a941861fb754f846c57fbe8027a5, type: 3}
+      propertyPath: baseLifetime
+      value: 15
       objectReference: {fileID: 0}
     - target: {fileID: 434211419363448451, guid: 1022a941861fb754f846c57fbe8027a5, type: 3}
       propertyPath: anchorMask.m_Bits
