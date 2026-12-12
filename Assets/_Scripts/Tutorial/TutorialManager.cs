@@ -4,6 +4,7 @@ using UnityEngine.Events;
 using UnityEngine.SceneManagement;
 using TMPro;
 using UnityEngine.UI;
+using UnityEngine.Video;
 
 // One per tutorial scene. Runs the steps in order; each step ends on its goal (event), then the next begins.
 public class TutorialManager : MonoBehaviour
@@ -18,12 +19,16 @@ public class TutorialManager : MonoBehaviour
         public Goal goal;
         public TutorialZone zone;       // ReachZone
         public int count = 2;           // Jump: how many jumps
+        public TMP_Text counterText;    // optional: shows "1 / 3"
         public float seconds = 5f;      // DrawSeconds / Wait
         public bool allowDraw;          // false = drawing locked in this step
         public bool showDuster;         // show the duster button
         public GameObject hideOnDraw;   // hidden as soon as the player starts drawing (sample doodles)
         public float delayAfter = 0.8f; // pause before the next step
         public UnityEvent onStart;
+        public VideoClip clip;          // leave empty = no video for this step
+        public string videoUrl;         // WebGL: file name in StreamingAssets (e.g. "draw.mp4"). Used if clip is empty
+        [TextArea] public string videoText;   // optional caption
     }
 
     public ChalkDrawer drawer;
@@ -34,6 +39,17 @@ public class TutorialManager : MonoBehaviour
     public GameObject pausePanel;      // Resume button -> Resume(), Skip button -> Finish()
     public string menuSceneName = "MainMenu";
     public float fallY = -15f;          // fell off the map: back to start
+
+    [Header("Intro video")]
+    public GameObject videoPanel;   // full-screen panel: RawImage + caption + OK button
+    public VideoPlayer videoPlayer;
+    public RawImage videoImage;
+    public Button videoOkButton;
+    public TMP_Text videoCaption;
+
+    public static bool VideoShowing { get; private set; }
+    public static bool Blocked => Paused || VideoShowing;   // use this instead of Paused for input checks
+    RenderTexture videoRT;
 
     [Header("Duster")]
     public float dusterCooldown = 3f;
@@ -106,6 +122,19 @@ public class TutorialManager : MonoBehaviour
             f.enabled = false;
         }
         if (finishArrow) finishArrow.SetActive(false);
+
+        if (videoPanel && videoPlayer)
+        {
+            videoRT = new RenderTexture(1280, 720, 0);
+            videoPlayer.playOnAwake = false;
+            videoPlayer.isLooping = true;
+            videoPlayer.renderMode = VideoRenderMode.RenderTexture;
+            videoPlayer.targetTexture = videoRT;
+            if (videoImage) videoImage.texture = videoRT;
+            if (videoOkButton) videoOkButton.onClick.AddListener(VideoOk);
+            videoPanel.SetActive(false);
+        }
+
         Begin(0);
     }
 
@@ -118,6 +147,9 @@ public class TutorialManager : MonoBehaviour
         if (drawer) { drawer.StrokeCreated -= OnStroke; drawer.EraseDone -= OnErase; }
         ChalkPlayerController.Jumped -= OnJump;
         ChalkDrawer.DrawLocked = false;
+
+        VideoShowing = false;
+        if (videoRT) videoRT.Release();
     }
 
     void Begin(int i)
@@ -130,6 +162,7 @@ public class TutorialManager : MonoBehaviour
         }
 
         index = i; locked = false; progress = 0; timer = 0f;
+        HideVideo();
 
         if (i >= steps.Length)
         {
@@ -140,6 +173,48 @@ public class TutorialManager : MonoBehaviour
         }
 
         var s = steps[i];
+        if (HasVideo(s)) ShowVideo(s);
+        else StartTask(s);
+    }
+
+    bool HasVideo(Step s) => videoPanel && videoPlayer && (s.clip || !string.IsNullOrEmpty(s.videoUrl));
+
+    void ShowVideo(Step s)
+    {
+        VideoShowing = true;
+        ChalkDrawer.DrawLocked = true;
+        drawer.SetErasing(false);
+        TintDuster(false);
+        if (dusterButton) dusterButton.SetActive(false);
+        if (videoCaption) videoCaption.text = s.videoText;
+
+        if (s.clip) { videoPlayer.source = VideoSource.VideoClip; videoPlayer.clip = s.clip; }
+        else { videoPlayer.source = VideoSource.Url; videoPlayer.url = Application.streamingAssetsPath + "/" + s.videoUrl; }
+
+        videoPanel.SetActive(true);
+        videoPlayer.Play();
+    }
+
+    void HideVideo()
+    {
+        VideoShowing = false;
+        if (videoPlayer) videoPlayer.Stop();
+        if (videoPanel) videoPanel.SetActive(false);
+    }
+
+    // OK button
+    public void VideoOk()
+    {
+        if (!VideoShowing || Paused) return;
+        AudioManager.UIClick();
+        var s = Cur;
+        HideVideo();
+        if (s != null) StartTask(s);
+    }
+
+    // the real step: panel, goal, drawing rules
+    void StartTask(Step s)
+    {
         if (s.panel) s.panel.SetActive(true);
         if (s.hideOnDraw) s.hideOnDraw.SetActive(true);
         if (s.zone) s.zone.Entered += OnZone;
@@ -147,6 +222,7 @@ public class TutorialManager : MonoBehaviour
         drawer.SetErasing(false);
         TintDuster(false);
         if (dusterButton) dusterButton.SetActive(s.showDuster);
+        if (s.counterText) s.counterText.text = "0/" + Mathf.Max(1, s.count);
         s.onStart?.Invoke();
     }
 
@@ -170,6 +246,7 @@ public class TutorialManager : MonoBehaviour
             if (Paused) Resume(); else Pause();
         }
         if (Paused) return;
+        if (VideoShowing && Input.GetKeyDown(KeyCode.Return)) VideoOk();
         UpdateDuster();
 
         if (player && player.transform.position.y < fallY)
@@ -178,6 +255,7 @@ public class TutorialManager : MonoBehaviour
             if (rb) rb.velocity = Vector2.zero;
         }
 
+        if (VideoShowing) return;
         var s = Cur;
         if (s == null || locked) return;
 
@@ -206,9 +284,14 @@ public class TutorialManager : MonoBehaviour
 
     void OnStroke(Vector2[] pts, float life, bool dynamic, Color c)
     {
-        if (Cur == null || locked) return;
-        if (Cur.goal == Goal.DrawDynamic && dynamic) Complete();
-        else if (Cur.goal == Goal.DrawStatic && !dynamic) Complete();
+        if (Cur == null || locked || VideoShowing) return;
+
+        bool match = (Cur.goal == Goal.DrawDynamic && dynamic)
+                || (Cur.goal == Goal.DrawStatic && !dynamic);
+        if (!match) return;
+
+        if (++progress >= Mathf.Max(1, Cur.count)) Complete();
+        if (Cur.counterText) Cur.counterText.text = Mathf.Min(progress, Cur.count) + "/" + Mathf.Max(1, Cur.count);
     }
 
     void OnErase()
@@ -234,6 +317,7 @@ public class TutorialManager : MonoBehaviour
         AudioManager.UIClick();
         PlayerProfile.TutorialDone = true;
         Paused = false; Time.timeScale = 1f;
+        VideoShowing = false;
         SceneManager.LoadScene(menuSceneName);
     }
 
@@ -242,6 +326,7 @@ public class TutorialManager : MonoBehaviour
         if (Paused) return;
         AudioManager.UIClick();
         Paused = true;
+        if (VideoShowing && videoPlayer) videoPlayer.Pause();
         Time.timeScale = 0f;
         if (pausePanel) pausePanel.SetActive(true);
     }
@@ -251,6 +336,7 @@ public class TutorialManager : MonoBehaviour
         if (!Paused) return;
         AudioManager.UIClick();
         Paused = false;
+        if (VideoShowing && videoPlayer) videoPlayer.Play();
         Time.timeScale = 1f;
         if (pausePanel) pausePanel.SetActive(false);
     }

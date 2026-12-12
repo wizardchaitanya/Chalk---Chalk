@@ -106,6 +106,7 @@ public class ChalkDrawer : MonoBehaviour
         bool allowed = GameManager.Instance != null ? GameManager.IsPlaying : MPMatchManager.DrawAllowed;
         if (MPMatchManager.LocalPaused) allowed = false;
         if (TutorialManager.Paused) allowed = false;
+        if (TutorialManager.Blocked) allowed = false;
         if (DrawLocked) allowed = false;
         UpdateCursor(allowed);
         if (!allowed)
