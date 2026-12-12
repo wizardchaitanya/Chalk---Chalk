@@ -106,6 +106,7 @@ public class ChalkDrawer : MonoBehaviour
         bool allowed = GameManager.Instance != null ? GameManager.IsPlaying : MPMatchManager.DrawAllowed;
         if (MPMatchManager.LocalPaused) allowed = false;
         if (TutorialManager.Paused) allowed = false;
+        if (TutorialManager.Blocked) allowed = false;
         if (DrawLocked) allowed = false;
         UpdateCursor(allowed);
         if (!allowed)
@@ -150,12 +151,14 @@ public class ChalkDrawer : MonoBehaviour
             {
                 AudioManager.Draw(m);
                 Tip = m;
-                float d = Vector2.Distance(points[points.Count - 1], m);
-                if (d >= minPointDistance)
+                Vector2 last = points[points.Count - 1];
+                while (Vector2.Distance(last, m) >= minPointDistance)
                 {
-                    if (!SegmentDrawable(points[points.Count - 1], m)) Finish();   // left the drawable area (re-entering starts a new stroke)
-                    else if (Pay(d)) AddPoint(m);
-                    else Finish();                                                 // out of chalk
+                    Vector2 next = last + (m - last).normalized * minPointDistance;
+                    if (!SegmentDrawable(last, next)) { Finish(); break; }   // left drawable area
+                    if (!Pay(minPointDistance)) { Finish(); break; }         // out of chalk
+                    AddPoint(next);
+                    last = next;
                 }
             }
         }
@@ -335,10 +338,14 @@ public class ChalkDrawer : MonoBehaviour
 
     void BuildStroke()
     {
-        bool mp = MPDrawingPhase;                      // drawing phase: chosen mode, permanent. Race: old rules (auto static, dissolves)
+        bool mp = MPDrawingPhase;
+        Vector2 first = points[0], last = points[points.Count - 1];
+        bool solidA = IsAnchored(first, false), solidB = IsAnchored(last, false);   // ground / obstacles only
+        bool anyA = IsAnchored(first, true), anyB = IsAnchored(last, true);        // ground or drawing-phase stroke
+
         bool dynamicStroke = mp ? dynamicMode
             : autoStatic
-                ? !(IsAnchored(points[0]) && IsAnchored(points[points.Count - 1]))
+                ? !((solidA && anyB) || (solidB && anyA) || TouchesPermanentStroke())
                 : strokesAreDynamic;
 
         var go = new GameObject("ChalkStroke");
@@ -355,12 +362,15 @@ public class ChalkDrawer : MonoBehaviour
         StrokeCreated?.Invoke(points.ToArray(), lifetimeForThisStroke, dynamicStroke, strokeColor);
     }
 
-    // an end is anchored if it touches something that will not move (static collider or static stroke)
-    bool IsAnchored(Vector2 p)
+    // an end is anchored if it touches something that will not move.
+    // includePermanent: also count drawing-phase strokes as anchors
+    bool IsAnchored(Vector2 p, bool includePermanent)
     {
         foreach (var c in Physics2D.OverlapCircleAll(p, anchorRadius, anchorMask))
         {
             if (c.isTrigger) continue;
+            var st = c.GetComponentInParent<ChalkStroke>();
+            if (st && st.IsPermanent && !includePermanent) continue;
             var rb = c.attachedRigidbody;
             if (rb == null || rb.bodyType == RigidbodyType2D.Static) return true;
         }
@@ -371,12 +381,16 @@ public class ChalkDrawer : MonoBehaviour
     {
         if (MPBoard.Instance && MPDrawingPhase) return MPBoard.Instance.CanDraw(p);
 
-        if (playerBorderRadius > 0f && player)
+        if (playerBorderRadius > 0f)
         {
-            if (!bodyCol)
-                foreach (var c in player.GetComponentsInChildren<Collider2D>())
-                    if (!c.isTrigger) { bodyCol = c; break; }
-            if (bodyCol && Vector2.Distance(p, bodyCol.ClosestPoint(p)) <= playerBorderRadius) return false;
+            // border around EVERY player (me and the opponent)
+            foreach (var pl in ChalkPlayer.All)
+            {
+                if (!pl) continue;
+                var col = pl.BodyCollider;
+                if (!col || !col.enabled || !col.attachedRigidbody || !col.attachedRigidbody.simulated) continue;   // dead / hidden
+                if (Vector2.Distance(p, col.ClosestPoint(p)) <= playerBorderRadius) return false;
+            }
         }
 
         return Physics2D.OverlapPoint(p, drawableMask) && !Physics2D.OverlapPoint(p, blockedMask);
@@ -428,6 +442,18 @@ public class ChalkDrawer : MonoBehaviour
         if (want == 1 && chalkCursor) Cursor.SetCursor(chalkCursor, chalkHotspot, CursorMode.Auto);
         else if (want == 2 && eraserCursor) Cursor.SetCursor(eraserCursor, eraserHotspot, CursorMode.Auto);
         else Cursor.SetCursor(null, Vector2.zero, CursorMode.Auto);
+    }
+
+    // race: static only if the new stroke actually CROSSES a drawing-phase (permanent) stroke
+    bool TouchesPermanentStroke()
+    {
+        for (int i = 0; i < points.Count - 1; i++)
+        {
+            Vector2 a = points[i], b = points[i + 1];
+            foreach (var s in ChalkStroke.All)
+                if (s && s.IsPermanent && s.Crosses(a, b)) return true;
+        }
+        return false;
     }
 
     void OnDisable() { cursorState = -1; if (!Application.isMobilePlatform) Cursor.SetCursor(null, Vector2.zero, CursorMode.Auto); }

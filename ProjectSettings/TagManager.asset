@@ -38,6 +38,9 @@ TagManager:
   - 
   - 
   m_SortingLayers:
+  - name: BG
+    uniqueID: 1929815019
+    locked: 0
   - name: Board
     uniqueID: 923484079
     locked: 0
