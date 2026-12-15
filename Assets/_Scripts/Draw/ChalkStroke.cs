@@ -115,7 +115,7 @@ public class ChalkStroke : MonoBehaviour
         float w = width * Mathf.Lerp(1f, 0.3f, t);
         lr.startWidth = lr.endWidth = w;
 
-        if (t > 0.85f && solid) SetSolid(false);
+        if (t >= 1f && solid) SetSolid(false);
 
         if (t >= 1f)
         {

@@ -9534,6 +9534,18 @@ PrefabInstance:
       value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 5346459354708099349, guid: 031de2484a615bf438f7669a5d9b9a1e, type: 3}
+      propertyPath: m_Size.y
+      value: 3.0335174
+      objectReference: {fileID: 0}
+    - target: {fileID: 5346459354708099349, guid: 031de2484a615bf438f7669a5d9b9a1e, type: 3}
+      propertyPath: m_Offset.x
+      value: -0.0027456284
+      objectReference: {fileID: 0}
+    - target: {fileID: 5346459354708099349, guid: 031de2484a615bf438f7669a5d9b9a1e, type: 3}
+      propertyPath: m_Offset.y
+      value: -0.02131623
+      objectReference: {fileID: 0}
+    - target: {fileID: 5346459354708099349, guid: 031de2484a615bf438f7669a5d9b9a1e, type: 3}
       propertyPath: m_SpriteTilingProperty.drawMode
       value: 1
       objectReference: {fileID: 0}

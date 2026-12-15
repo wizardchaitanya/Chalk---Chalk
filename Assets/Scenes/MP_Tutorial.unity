@@ -3890,7 +3890,6 @@ GameObject:
   - component: {fileID: 1068515769}
   - component: {fileID: 1068515768}
   - component: {fileID: 1068515767}
-  - component: {fileID: 1068515766}
   m_Layer: 0
   m_Name: Main Camera
   m_TagString: MainCamera
@@ -3898,28 +3897,6 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!114 &1068515766
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1068515765}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: b1cbd84be1bf6714c9b4310c8b80058a, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  uiRoot: {fileID: 1375723793}
-  designAspect: 1.7777778
-  referenceHeight: 1080
-  useSafeArea: 1
-  borderLeft: 0
-  borderRight: 0
-  borderTop: 0
-  borderBottom: 0
-  alignX: 0.5
-  alignY: 0.5
 --- !u!114 &1068515767
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -12493,7 +12470,7 @@ MonoBehaviour:
     onStart:
       m_PersistentCalls:
         m_Calls: []
-    clip: {fileID: 32900000, guid: 2bc4bf330f6ae8440bb128821b5be85d, type: 3}
+    clip: {fileID: 32900000, guid: 8d57c35fa248de649b6f3fc0a5d84a1a, type: 3}
     videoUrl: 
     videoText: Press This Buttons to Move.
   - name: Jump Gyro Tutorial
@@ -12510,7 +12487,7 @@ MonoBehaviour:
     onStart:
       m_PersistentCalls:
         m_Calls: []
-    clip: {fileID: 32900000, guid: 5fccf6f572618f94d83fcc593f3467f3, type: 3}
+    clip: {fileID: 32900000, guid: 2988287d10720d74a87af50ac65ce26f, type: 3}
     videoUrl: 
     videoText: 
   - name: Draw Tutorial
@@ -12561,7 +12538,7 @@ MonoBehaviour:
     onStart:
       m_PersistentCalls:
         m_Calls: []
-    clip: {fileID: 32900000, guid: 7a1f90cca717b8d4b91dd80cce29239d, type: 3}
+    clip: {fileID: 32900000, guid: 093f0f0ad609d314bb374dc1eacb345e, type: 3}
     videoUrl: 
     videoText: 
   - name: Static Stoke Tutorial
@@ -12578,7 +12555,7 @@ MonoBehaviour:
     onStart:
       m_PersistentCalls:
         m_Calls: []
-    clip: {fileID: 32900000, guid: bb61d1e926b33bd4e974aadee8b6f734, type: 3}
+    clip: {fileID: 32900000, guid: 085e5e7078f21af4a8ab96937dd25276, type: 3}
     videoUrl: 
     videoText: 
   - name: Eraser Tutorial
@@ -12595,7 +12572,7 @@ MonoBehaviour:
     onStart:
       m_PersistentCalls:
         m_Calls: []
-    clip: {fileID: 32900000, guid: 294af08a109c3f24897849c6ff58955c, type: 3}
+    clip: {fileID: 32900000, guid: 50febec2a11a25349ac2fc3ef79d33b4, type: 3}
     videoUrl: 
     videoText: 
   dusterButton: {fileID: 1443765925}
