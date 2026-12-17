@@ -346,7 +346,16 @@ public class MPMatchManager : NetworkBehaviour
     {
         if (finished) return;
         finished = true;
-        ResultRpc(rpcParams.Receive.SenderClientId);
+
+
+        ulong winner = rpcParams.Receive.SenderClientId;
+
+        if (ProgressionNetworkBridge.Instance != null)
+        {
+            ProgressionNetworkBridge.Instance.ProcessMatchResult(winner);
+        }
+
+        ResultRpc(winner);
     }
 
     [Rpc(SendTo.Everyone)]
@@ -425,6 +434,10 @@ public class MPMatchManager : NetworkBehaviour
     [Rpc(SendTo.Everyone)]
     void RematchGoRpc()
     {
+        if (IsServer && ProgressionNetworkBridge.Instance != null)
+        {
+            ProgressionNetworkBridge.Instance.ResetMatchReward();
+        }
         HideRespawn();
         StopAllCoroutines();
         rematchVotes.Clear();

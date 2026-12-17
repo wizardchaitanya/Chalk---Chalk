@@ -3,16 +3,34 @@ using UnityEngine;
 // Saved player choices: name, which character, which chalk colour. Persists between sessions.
 public static class PlayerProfile
 {
+    const string IdKey = "profile_player_id";
     const string CharKey = "profile_character";
     const string ColorKey = "profile_chalk_color";
     const string NameKey = "profile_name";
     const string TutKey = "profile_tutorial_done";
+
 
     static bool loaded;
     static int character;
     static Color color = Color.white;
     static string playerName = "";
 
+    public static string PlayerId
+    {
+        get
+        {
+            string id = PlayerPrefs.GetString(IdKey, "");
+
+            if (string.IsNullOrEmpty(id))
+            {
+                id = System.Guid.NewGuid().ToString();
+                PlayerPrefs.SetString(IdKey, id);
+                PlayerPrefs.Save();
+            }
+
+            return id;
+        }
+    }
     static void Load()
     {
         if (loaded) return;
@@ -62,6 +80,7 @@ public static class PlayerProfile
             PlayerPrefs.Save();
         }
     }
+
 
     public static string Clean(string s)
     {
