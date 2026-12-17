@@ -30,7 +30,6 @@ public class RankedWinScreenUI : MonoBehaviour
         new Color(1f, 0.78f, 0.25f);
 
     private float previousRP;
-
     private bool previousRPReceived;
 
     private void Awake()
@@ -44,7 +43,6 @@ public class RankedWinScreenUI : MonoBehaviour
         previousRP = rp;
         previousRPReceived = true;
     }
-
 
     public void ShowResult(ulong winnerClientId)
     {
@@ -74,6 +72,12 @@ public class RankedWinScreenUI : MonoBehaviour
             return;
         }
 
+        if (!previousRPReceived)
+        {
+            Debug.LogError("Previous RP was not received!");
+            return;
+        }
+
         bool won =
             NetworkManager.Singleton.LocalClientId == winnerClientId;
 
@@ -81,21 +85,22 @@ public class RankedWinScreenUI : MonoBehaviour
         Debug.Log("Current RP: " + data.CurrentRP);
         Debug.Log("Previous RP: " + previousRP);
 
+        // Result
         if (resultText != null)
         {
             resultText.text = won ? "VICTORY!" : "DEFEAT";
             resultText.color = won ? victoryColor : defeatColor;
         }
-        else Debug.LogError("Result Text reference missing!");
 
+        // Subtitle
         if (resultSubtitle != null)
         {
             resultSubtitle.text = won
                 ? "YOU WON THE MATCH"
                 : "BETTER LUCK NEXT TIME";
         }
-        else Debug.LogError("Subtitle reference missing!");
 
+        // RP Change
         if (rpChangeText != null)
         {
             float change = data.CurrentRP - previousRP;
@@ -107,8 +112,8 @@ public class RankedWinScreenUI : MonoBehaviour
             rpChangeText.color =
                 change >= 0 ? victoryColor : defeatColor;
         }
-        else Debug.LogError("RP Change reference missing!");
 
+        // Total RP
         if (totalRPText != null)
         {
             totalRPText.text =
@@ -116,18 +121,21 @@ public class RankedWinScreenUI : MonoBehaviour
 
             totalRPText.color = goldColor;
         }
-        else Debug.LogError("Total RP reference missing!");
 
+        // Configurable Rank Name and Color
         if (rankText != null)
         {
             rankText.text =
-                data.CurrentRank + " " + data.CurrentRankLevel;
+                RankSystem.GetRankDisplayName(data.CurrentRP)
+                + " " + data.CurrentRankLevel;
 
-            rankText.color = goldColor;
+            rankText.color =
+                RankSystem.GetRankColor(data.CurrentRank);
         }
-        else Debug.LogError("Rank reference missing!");
 
         Debug.Log("ALL RANKED UI TEXT UPDATED!");
+
+        previousRPReceived = false;
     }
 
     private void OnDestroy()

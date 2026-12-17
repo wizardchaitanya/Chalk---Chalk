@@ -11656,6 +11656,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7e745eb570fe4274392189b659bbec78, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  rankedConfig: {fileID: 11400000, guid: 8d44d37118d862242845c176b51ab5ca, type: 2}
 --- !u!224 &2030974308 stripped
 RectTransform:
   m_CorrespondingSourceObject: {fileID: 662965730788217444, guid: b71893783c7493241b88e985bbcc820f, type: 3}

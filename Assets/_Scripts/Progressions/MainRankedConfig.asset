@@ -1,0 +1,49 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4dcc423b897a59444b90f9c73ab88891, type: 3}
+  m_Name: MainRankedConfig
+  m_EditorClassIdentifier: 
+  startingRP: 1000
+  minimumRP: 0
+  provisionalMatches: 10
+  provisionalKFactor: 32
+  normalKFactor: 24
+  eloDivisor: 400
+  ranks:
+  - rank: 0
+    displayName: Chalk Dust
+    minimumRP: 0
+    rankColor: {r: 0.5, g: 0.5, b: 0.5, a: 1}
+  - rank: 1
+    displayName: Scribbler
+    minimumRP: 800
+    rankColor: {r: 0.45, g: 0.8, b: 0.65, a: 1}
+  - rank: 2
+    displayName: Sketcher
+    minimumRP: 1000
+    rankColor: {r: 0.3, g: 0.75, b: 1, a: 1}
+  - rank: 3
+    displayName: Draftsman
+    minimumRP: 1200
+    rankColor: {r: 0.65, g: 0.55, b: 1, a: 1}
+  - rank: 4
+    displayName: Illustrator
+    minimumRP: 1400
+    rankColor: {r: 1, g: 0.55, b: 0.8, a: 1}
+  - rank: 5
+    displayName: Chalk Master
+    minimumRP: 1600
+    rankColor: {r: 1, g: 0.65, b: 0.25, a: 1}
+  - rank: 6
+    displayName: Chalk-Chalk Legend
+    minimumRP: 1800
+    rankColor: {r: 1, g: 0.78, b: 0.25, a: 1}

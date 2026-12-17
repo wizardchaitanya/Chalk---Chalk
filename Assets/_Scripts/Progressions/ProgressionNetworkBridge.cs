@@ -31,6 +31,12 @@ public class ProgressionNetworkBridge : NetworkBehaviour
             return;
         }
 
+        if (progressionManager.RankedConfig == null)
+        {
+            Debug.LogError("RankedSystemConfig missing!");
+            return;
+        }
+
         PlayerProgressionData localData =
             progressionManager.GetLocalPlayerData();
 
@@ -68,7 +74,10 @@ public class ProgressionNetworkBridge : NetworkBehaviour
         if (senderId == NetworkManager.ServerClientId)
             return;
 
-        if (currentRP < 0f || currentRP > 100000f ||
+        if (float.IsNaN(currentRP) ||
+            float.IsInfinity(currentRP) ||
+            currentRP < 0f ||
+            currentRP > 100000f ||
             rankedMatchesPlayed < 0)
         {
             Debug.LogWarning("Invalid progression data received.");
@@ -96,6 +105,14 @@ public class ProgressionNetworkBridge : NetworkBehaviour
 
         if (progressionManager == null)
             return;
+
+        RankedSystemConfig config = progressionManager.RankedConfig;
+
+        if (config == null)
+        {
+            Debug.LogError("Ranked configuration missing. Reward cancelled.");
+            return;
+        }
 
         if (NetworkManager.Singleton.ConnectedClientsIds.Count != 2)
         {
@@ -138,35 +155,42 @@ public class ProgressionNetworkBridge : NetworkBehaviour
 
         bool player1Won = winnerClientId == player1Id;
 
-        // Elo calculation
-        float player1OldRP = Mathf.Max(0f, p1.CurrentRP);
-        float player2OldRP = Mathf.Max(0f, p2.CurrentRP);
+        // STEP 1: Read configured minimum RP.
+        float minimumRP = config.minimumRP;
+
+        float player1OldRP = Mathf.Max(minimumRP, p1.CurrentRP);
+        float player2OldRP = Mathf.Max(minimumRP, p2.CurrentRP);
+
+        // STEP 2: Read configured Elo settings.
+        bool provisional =
+            p1.RankedMatchesPlayed < config.provisionalMatches ||
+            p2.RankedMatchesPlayed < config.provisionalMatches;
+
+        int kFactor = provisional
+            ? config.provisionalKFactor
+            : config.normalKFactor;
 
         float actualScore = player1Won ? 1f : 0f;
 
-        bool provisional =
-            p1.RankedMatchesPlayed < 10 ||
-            p2.RankedMatchesPlayed < 10;
-
-        int kFactor = provisional ? 32 : 24;
-
+        // STEP 3: Calculate expected score.
         float expectedScore = 1f /
             (1f + Mathf.Pow(
                 10f,
-                (player2OldRP - player1OldRP) / 400f
+                (player2OldRP - player1OldRP) / config.eloDivisor
             ));
 
         int calculatedChange = Mathf.RoundToInt(
             kFactor * (actualScore - expectedScore)
         );
 
+        // STEP 4: Calculate zero-sum RP transfer.
         float availableRP = calculatedChange >= 0
-            ? player2OldRP
-            : player1OldRP;
+            ? player2OldRP - minimumRP
+            : player1OldRP - minimumRP;
 
         float changeMagnitude = Mathf.Min(
             Mathf.Abs(calculatedChange),
-            availableRP
+            Mathf.Max(0f, availableRP)
         );
 
         float player1Change =
@@ -174,13 +198,20 @@ public class ProgressionNetworkBridge : NetworkBehaviour
 
         float player2Change = -player1Change;
 
-        float player1NewRP = player1OldRP + player1Change;
-        float player2NewRP = player2OldRP + player2Change;
+        float player1NewRP = Mathf.Max(
+            minimumRP,
+            player1OldRP + player1Change
+        );
 
+        float player2NewRP = Mathf.Max(
+            minimumRP,
+            player2OldRP + player2Change
+        );
+
+        // STEP 5: Update match counts.
         int player1NewMatches = p1.RankedMatchesPlayed + 1;
         int player2NewMatches = p2.RankedMatchesPlayed + 1;
 
-        // Each player receives their own result.
         RankedMatchOutcome player1Outcome =
             player1Won
                 ? RankedMatchOutcome.Win
@@ -191,7 +222,7 @@ public class ProgressionNetworkBridge : NetworkBehaviour
                 ? RankedMatchOutcome.Loss
                 : RankedMatchOutcome.Win;
 
-        // Send individual progression updates.
+        // STEP 6: Send individual progression updates.
         SendProgressionUpdateRpc(
             player1Id,
             player1NewRP,
@@ -208,7 +239,7 @@ public class ProgressionNetworkBridge : NetworkBehaviour
             winnerClientId
         );
 
-        // Update host-side snapshots for the next rematch.
+        // STEP 7: Update host-side snapshots.
         PlayerProgressionData updatedP1 = CreateSnapshot(p1);
         updatedP1.CurrentRP = player1NewRP;
         updatedP1.RankedMatchesPlayed = player1NewMatches;
@@ -225,7 +256,7 @@ public class ProgressionNetworkBridge : NetworkBehaviour
         Debug.Log(
             $"Ranked result processed | " +
             $"P1: {player1Change:+0.00;-0.00;0.00} RP | " +
-            $"P2: {player2Change:+0.00;-0.00;0.00}"
+            $"P2: {player2Change:+0.00;-0.00;0.00} RP"
         );
     }
 
@@ -238,7 +269,6 @@ public class ProgressionNetworkBridge : NetworkBehaviour
         RankedMatchOutcome outcome,
         ulong winnerClientId)
     {
-        // Only the intended player processes this update.
         if (NetworkManager.Singleton.LocalClientId != targetClientId)
             return;
 
@@ -260,24 +290,20 @@ public class ProgressionNetworkBridge : NetworkBehaviour
             return;
         }
 
-        // STEP 1: Store previous RP.
+        // Capture previous RP before applying the update.
         if (RankedWinScreenUI.Instance != null)
         {
             RankedWinScreenUI.Instance.SetPreviousRP(data.CurrentRP);
         }
-        else
-        {
-            Debug.LogWarning("RankedWinScreenUI instance not found!");
-        }
 
-        // STEP 2: Apply and save updated progression.
+        // Apply and save progression.
         progressionManager.ApplyAuthoritativeMatchResult(
             newRP,
             newMatchesPlayed,
             outcome
         );
 
-        // STEP 3: Display the updated result.
+        // Refresh result UI after progression update.
         if (RankedWinScreenUI.Instance != null)
         {
             RankedWinScreenUI.Instance.ShowResult(winnerClientId);
