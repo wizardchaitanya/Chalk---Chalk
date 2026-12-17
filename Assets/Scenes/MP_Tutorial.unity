@@ -10226,6 +10226,14 @@ PrefabInstance:
       propertyPath: m_OnClick.m_PersistentCalls.m_Calls.Array.data[0].m_TargetAssemblyTypeName
       value: TutorialManager, Assembly-CSharp
       objectReference: {fileID: 0}
+    - target: {fileID: 1279978961837847785, guid: b71893783c7493241b88e985bbcc820f, type: 3}
+      propertyPath: mirror.Array.size
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 1279978961837847785, guid: b71893783c7493241b88e985bbcc820f, type: 3}
+      propertyPath: mirror.Array.data[1]
+      value: 
+      objectReference: {fileID: 1443765929}
     - target: {fileID: 1396182606193866586, guid: b71893783c7493241b88e985bbcc820f, type: 3}
       propertyPath: m_AnchoredPosition.x
       value: -55.82

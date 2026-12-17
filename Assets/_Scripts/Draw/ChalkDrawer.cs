@@ -93,6 +93,9 @@ public class ChalkDrawer : MonoBehaviour
     public event System.Action EraseDone;
     bool erasedThisHold;
 
+    int eraseA = -1, eraseB = -1;     // two-finger erase fingers
+    bool twoErase;
+
     void Start()
     {
         if (!cam) cam = Camera.main;
@@ -111,11 +114,14 @@ public class ChalkDrawer : MonoBehaviour
         UpdateCursor(allowed);
         if (!allowed)
         {
+            twoErase = false; eraseA = eraseB = -1;
             holding = false;
             drawFinger = -1;
             if (points.Count > 0) Finish();
             return;
         }
+
+        if (TwoFingerErase()) return;
 
         ReadPointer(out Vector2 screenPos, out bool began, out bool ended, out bool held);
 
@@ -184,6 +190,16 @@ public class ChalkDrawer : MonoBehaviour
 
     void EraseAt(Vector2 p)
     {
+        if (!tutorialMode && MPMatchManager.Instance == null)
+        {
+            for (int i = ChalkStroke.All.Count - 1; i >= 0; i--)
+            {
+                var s = ChalkStroke.All[i];
+                if (s && s.DistanceTo(p) <= eraseRadius) Destroy(s.gameObject);
+            }
+            return;
+        }
+
         if (tutorialMode)
         {
             var tm = TutorialManager.Instance;
@@ -454,6 +470,65 @@ public class ChalkDrawer : MonoBehaviour
                 if (s && s.IsPermanent && s.Crosses(a, b)) return true;
         }
         return false;
+    }
+
+    // Two fingers that both start on the board (not on buttons) = erase mode. A finger on a move button doesn't count.
+    bool TwoFingerErase()
+    {
+        if (!twoErase)
+        {
+            if (Input.touchCount < 2) return false;
+
+            int a = drawFinger, b = -1;
+            for (int i = 0; i < Input.touchCount; i++)
+            {
+                Touch t = Input.GetTouch(i);
+                if (t.fingerId == a || t.phase != TouchPhase.Began) continue;
+                if (!cam.pixelRect.Contains(t.position) || OverUI(t.position)) continue;
+                if (a == -1) a = t.fingerId; else { b = t.fingerId; break; }
+            }
+            if (a == -1 || b == -1) return false;
+
+            pointerIsTouch = true;
+            eraseA = a; eraseB = b;
+            drawFinger = a;
+            twoErase = true;
+            holding = false;
+            erasedThisHold = false;
+            CancelStroke();                 // the first finger may have started a stroke
+        }
+
+        bool okA = false, okB = false;
+        Vector2 pa = Vector2.zero, pb = Vector2.zero;
+        for (int i = 0; i < Input.touchCount; i++)
+        {
+            Touch t = Input.GetTouch(i);
+            bool alive = t.phase != TouchPhase.Ended && t.phase != TouchPhase.Canceled;
+            if (t.fingerId == eraseA) { pa = t.position; okA = alive; }
+            else if (t.fingerId == eraseB) { pb = t.position; okB = alive; }
+        }
+
+        if (!okA || !okB) { EndTwoErase(); return true; }
+
+        // erase right under the fingers (no draw offset)
+        EraseAt(cam.ScreenToWorldPoint(pa));
+        EraseAt(cam.ScreenToWorldPoint(pb));
+        return true;
+    }
+
+    void EndTwoErase()
+    {
+        twoErase = false; eraseA = eraseB = -1;
+        drawFinger = -1; holding = false;   // the finger still down must lift before it can draw again
+        if (erasedThisHold) { erasedThisHold = false; EraseDone?.Invoke(); }
+    }
+
+    void CancelStroke()
+    {
+        if (points.Count == 0) return;
+        points.Clear();
+        preview.positionCount = 0;
+        StrokeEnded?.Invoke();
     }
 
     void OnDisable() { cursorState = -1; if (!Application.isMobilePlatform) Cursor.SetCursor(null, Vector2.zero, CursorMode.Auto); }

@@ -14,6 +14,7 @@ public class NameInputUI : MonoBehaviour
     public TMP_Text currentNameText;      // optional: shows the saved name on the menu
     public int minLength = 2;
     public int maxLength = 12;
+    public HandChoiceUI handChoice;     // add field
 
     public string tutorialSceneName = "MP_Tutorial";
 
@@ -57,7 +58,11 @@ public class NameInputUI : MonoBehaviour
         PlayerProfile.PlayerName = n;
         Refresh();
         panel.SetActive(false);
-        if (!PlayerProfile.TutorialDone) SceneManager.LoadScene(tutorialSceneName);
+        if (!PlayerProfile.TutorialDone)
+        {
+            if (handChoice && HandChoiceUI.NeedsAsk) handChoice.Open(GoTutorial);
+            else GoTutorial();
+        }
     }
 
     void Cancel()
@@ -71,4 +76,6 @@ public class NameInputUI : MonoBehaviour
     {
         if (currentNameText) currentNameText.text = PlayerProfile.HasName ? PlayerProfile.PlayerName : "";
     }
+
+    void GoTutorial() { SceneManager.LoadScene(tutorialSceneName); }
 }

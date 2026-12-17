@@ -22,13 +22,15 @@ public class MainMenu : MonoBehaviour
 
     public string tutorialSceneName = "MP_Tutorial";
     public void PlayPractice() { AudioManager.UIClick(); SceneManager.LoadScene(practiceSceneName); }
+    public HandChoiceUI handChoice;
 
     void Start()
     {
 
         if (PlayerProfile.HasName && !PlayerProfile.TutorialDone)
         {
-            SceneManager.LoadScene(tutorialSceneName);
+            if (handChoice && HandChoiceUI.NeedsAsk) handChoice.Open(() => SceneManager.LoadScene(tutorialSceneName));
+            else SceneManager.LoadScene(tutorialSceneName);
             return;
         }
         Time.timeScale = 1f;

@@ -8722,6 +8722,14 @@ PrefabInstance:
       propertyPath: m_OnClick.m_PersistentCalls.m_Calls.Array.data[0].m_TargetAssemblyTypeName
       value: MPMatchManager, Assembly-CSharp
       objectReference: {fileID: 0}
+    - target: {fileID: 1279978961837847785, guid: b71893783c7493241b88e985bbcc820f, type: 3}
+      propertyPath: mirror.Array.data[1]
+      value: 
+      objectReference: {fileID: 1942030209}
+    - target: {fileID: 1279978961837847785, guid: b71893783c7493241b88e985bbcc820f, type: 3}
+      propertyPath: mirror.Array.data[2]
+      value: 
+      objectReference: {fileID: 702178033}
     - target: {fileID: 1412255564421727557, guid: b71893783c7493241b88e985bbcc820f, type: 3}
       propertyPath: m_IsActive
       value: 0
@@ -8861,10 +8869,6 @@ PrefabInstance:
     - target: {fileID: 3669926643534126431, guid: b71893783c7493241b88e985bbcc820f, type: 3}
       propertyPath: m_IsActive
       value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 3880117126328512116, guid: b71893783c7493241b88e985bbcc820f, type: 3}
-      propertyPath: m_IsActive
-      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 4149125090320641384, guid: b71893783c7493241b88e985bbcc820f, type: 3}
       propertyPath: m_OnClick.m_PersistentCalls.m_Calls.Array.data[0].m_Target
