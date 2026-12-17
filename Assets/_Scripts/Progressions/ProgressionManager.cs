@@ -14,7 +14,7 @@ public class ProgressionManager : MonoBehaviour
 
     private void Awake()
     {
-        // Initialize rank system before loading or using rank data.
+        // Initialize RankSystem first.
         if (rankedConfig == null)
         {
             Debug.LogError(
@@ -31,40 +31,67 @@ public class ProgressionManager : MonoBehaviour
             PlayerProfile.PlayerId
         );
 
-        // Create a new profile only if no save exists.
+        // Create a new profile if no save exists.
         if (localPlayerData == null)
         {
-            if (rankedConfig != null)
-            {
-                int startingRP = rankedConfig.startingRP;
-
-                localPlayerData = new PlayerProgressionData
-                {
-                    CurrentRP = startingRP,
-                    HighestRP = startingRP,
-                    HighestRank = RankSystem.GetRank(startingRP)
-                };
-            }
-            else
-            {
-                // Fallback to the data class defaults.
-                localPlayerData = new PlayerProgressionData();
-
-                Debug.LogWarning(
-                    "Using default progression values because config is missing."
-                );
-            }
+            CreateNewProfile();
         }
 
         Debug.Log(
-            "Progression loaded | RP: " +
-            localPlayerData.CurrentRP
+            "Progression initialized | Player ID: " +
+            PlayerProfile.PlayerId +
+            " | RP: " + localPlayerData.CurrentRP
+        );
+    }
+
+    private void CreateNewProfile()
+    {
+        if (rankedConfig == null)
+        {
+            Debug.LogError(
+                "Cannot create new profile: RankedSystemConfig is missing!"
+            );
+
+            localPlayerData = new PlayerProgressionData();
+            return;
+        }
+
+        int startingRP = rankedConfig.startingRP;
+
+        localPlayerData = new PlayerProgressionData
+        {
+            CurrentRP = startingRP,
+            HighestRP = startingRP,
+            HighestRank = RankSystem.GetRank(startingRP)
+        };
+
+        // Immediately save the new profile.
+        ProgressionSaveManager.Save(
+            PlayerProfile.PlayerId,
+            localPlayerData
+        );
+
+        Debug.Log(
+            "New progression profile created | Starting RP: " +
+            startingRP
         );
     }
 
     public PlayerProgressionData GetLocalPlayerData()
     {
         return localPlayerData;
+    }
+
+    // Testing tool: Delete current player's saved progression.
+    [ContextMenu("Delete Current Player Progression")]
+    private void DeleteCurrentPlayerProgression()
+    {
+        ProgressionSaveManager.DeleteSave(PlayerProfile.PlayerId);
+
+        Debug.Log(
+            "Current player's progression save deleted. " +
+            "Restart Play Mode to create a fresh profile."
+        );
     }
 
     public void ApplyAuthoritativeMatchResult(
@@ -75,18 +102,18 @@ public class ProgressionManager : MonoBehaviour
         if (rankedConfig == null)
         {
             Debug.LogError(
-                "Cannot apply ranked result: configuration is missing!"
+                "Cannot apply ranked result: Configuration is missing!"
             );
             return;
         }
 
         if (localPlayerData == null)
         {
-            Debug.LogError("Local progression data missing!");
+            Debug.LogError("Local progression data is missing!");
             return;
         }
 
-        // Validate received result.
+        // Validate received RP.
         if (newRP < rankedConfig.minimumRP ||
             float.IsNaN(newRP) ||
             float.IsInfinity(newRP))
@@ -95,6 +122,7 @@ public class ProgressionManager : MonoBehaviour
             return;
         }
 
+        // Validate match count.
         if (newMatchesPlayed !=
             localPlayerData.RankedMatchesPlayed + 1)
         {
@@ -148,7 +176,7 @@ public class ProgressionManager : MonoBehaviour
                 break;
         }
 
-        // Save progression locally.
+        // Save updated progression.
         ProgressionSaveManager.Save(
             PlayerProfile.PlayerId,
             localPlayerData
@@ -159,8 +187,33 @@ public class ProgressionManager : MonoBehaviour
             $"Matches: {newMatchesPlayed} | " +
             $"Outcome: {outcome}"
         );
+
+    }
+
+    [ContextMenu("DEBUG - Check Ranked Profile")]
+    private void DebugRankedProfile()
+    {
+        Debug.Log("========== RANKED PROFILE CHECK ==========");
+
+        Debug.Log("Player ID: " + PlayerProfile.PlayerId);
+
+        Debug.Log("Config Asset: " +
+            (rankedConfig != null ? rankedConfig.name : "NULL"));
+
+        if (rankedConfig != null)
+            Debug.Log("Configured Starting RP: " + rankedConfig.startingRP);
+
+        Debug.Log("Save Exists: " +
+            PlayerPrefs.HasKey("PlayerProgression_" + PlayerProfile.PlayerId));
+
+        Debug.Log("Loaded Current RP: " +
+            (localPlayerData != null ? localPlayerData.CurrentRP.ToString() : "NULL"));
+
+        Debug.Log("==========================================");
     }
 }
+
+
 
 public enum RankedMatchOutcome
 {

@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4dcc423b897a59444b90f9c73ab88891, type: 3}
   m_Name: MainRankedConfig
   m_EditorClassIdentifier: 
-  startingRP: 1000
+  startingRP: 1200
   minimumRP: 0
   provisionalMatches: 10
   provisionalKFactor: 32
