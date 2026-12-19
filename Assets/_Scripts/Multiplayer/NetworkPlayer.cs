@@ -90,7 +90,7 @@ public class NetworkPlayer : NetworkBehaviour
         if (IsOwner)
         {
             Local = this;
-            chalk.regenEnabled = true;
+            chalk.regenEnabled = false;      // chalk comes back when strokes fade, not over time
             chalk.noChalkDeath = true;          // running out of chalk doesn't kill, it just stops you drawing
             chalk.Died += OnDied;
             if (drawer)

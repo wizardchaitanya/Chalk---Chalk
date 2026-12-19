@@ -153,4 +153,6 @@ public class ChalkPlayer : MonoBehaviour
         Damage(health);
         forceDeath = false;
     }
+
+    public void Refund(float amount) { health = Mathf.Min(maxHealth, health + amount); }
 }

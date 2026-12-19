@@ -32,6 +32,8 @@ public class ChalkStroke : MonoBehaviour
     public bool IsPermanent => permanent;
     bool permanent;                     // MP drawing-phase strokes never dissolve; race strokes do
 
+    public event System.Action<ChalkStroke> Faded;   // fired when the stroke dissolves by itself (not erased, not crushed)
+
     public void Init(Vector2[] pts, float lifetime, LayerMask water,
                      float waterDissolveMult, float lineWidth, bool dynamic, Color color)
     {
@@ -121,7 +123,7 @@ public class ChalkStroke : MonoBehaviour
         {
             // a replica normally waits for the drawer's "gone" message; self-destruct only if updates stopped
             bool waitForOwner = replica && hasNet && Time.time - netTime < 1f;
-            if (!waitForOwner) Destroy(gameObject);
+            if (!waitForOwner) { Faded?.Invoke(this); Destroy(gameObject); }
         }
     }
 
@@ -246,6 +248,7 @@ public class ChalkStroke : MonoBehaviour
     {
         SetSolid(false);
         AudioManager.StrokeBreak();
+        Faded?.Invoke(this);      // refund if this is my own stroke (opponent copies have no listener)
         Destroy(gameObject);
     }
 

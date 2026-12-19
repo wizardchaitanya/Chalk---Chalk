@@ -243,6 +243,7 @@ public class ChalkDrawer : MonoBehaviour
             if (!s || s.IsPermanent) continue;
             if (s.DistanceTo(p) <= eraseRadius)
             {
+                if (mine.Remove(s) && player) player.Refund(s.ChalkCost);   // only my own strokes pay back
                 NetworkPlayer.EraseRaceStroke(s);
                 m.StartRaceEraseCooldown();
                 erasedThisHold = true;      // switch to chalk when LMB is released
@@ -373,6 +374,8 @@ public class ChalkDrawer : MonoBehaviour
         if (mp) { stroke.SetFrozen(true); stroke.SetPermanent(true); }     // wait for the race / never dissolve
         stroke.ChalkCost = stroke.Length * costPerUnit;
         mine.Add(stroke);
+
+        if (!mp && MPMatchManager.Instance != null) stroke.Faded += OnStrokeFaded;   // race strokes only
 
         LastStroke = stroke;
         StrokeCreated?.Invoke(points.ToArray(), lifetimeForThisStroke, dynamicStroke, strokeColor);
@@ -529,6 +532,11 @@ public class ChalkDrawer : MonoBehaviour
         points.Clear();
         preview.positionCount = 0;
         StrokeEnded?.Invoke();
+    }
+
+    void OnStrokeFaded(ChalkStroke s)
+    {
+        if (player) player.Refund(s.ChalkCost);
     }
 
     void OnDisable() { cursorState = -1; if (!Application.isMobilePlatform) Cursor.SetCursor(null, Vector2.zero, CursorMode.Auto); }
