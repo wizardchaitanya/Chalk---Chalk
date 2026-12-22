@@ -208,6 +208,7 @@ public class ChalkDrawer : MonoBehaviour
             {
                 var s = ChalkStroke.All[i];
                 if (!s || s.DistanceTo(p) > eraseRadius) continue;
+                if (mine.Remove(s) && player) player.Refund(s.ChalkCost);
                 Destroy(s.gameObject);
                 if (tm) tm.StartDusterCooldown();
                 erasedThisHold = true;      // fires EraseDone on release, which switches back to chalk
@@ -375,7 +376,7 @@ public class ChalkDrawer : MonoBehaviour
         stroke.ChalkCost = stroke.Length * costPerUnit;
         mine.Add(stroke);
 
-        if (!mp && MPMatchManager.Instance != null) stroke.Faded += OnStrokeFaded;   // race strokes only
+        if (!mp && (MPMatchManager.Instance != null || tutorialMode)) stroke.Faded += OnStrokeFaded;
 
         LastStroke = stroke;
         StrokeCreated?.Invoke(points.ToArray(), lifetimeForThisStroke, dynamicStroke, strokeColor);

@@ -38,10 +38,10 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/MP_Lobby.unity
     guid: 975d5631db1bd9e41aefe018d3b7e5eb
-  - enabled: 1
+  - enabled: 0
     path: Assets/Scenes/MP_Map1.unity
     guid: 57dcf98f36ffa3849890bc8b6a01e50b
-  - enabled: 1
+  - enabled: 0
     path: Assets/Scenes/MP_Map2.unity
     guid: 96dabe8cbf558414a9c70c1e07debef7
   - enabled: 1

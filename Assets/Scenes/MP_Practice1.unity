@@ -9965,6 +9965,22 @@ PrefabInstance:
       propertyPath: m_ConstrainProportionsScale
       value: 1
       objectReference: {fileID: 0}
+    - target: {fileID: 5346459354708099349, guid: 031de2484a615bf438f7669a5d9b9a1e, type: 3}
+      propertyPath: m_Size.x
+      value: 5.0077724
+      objectReference: {fileID: 0}
+    - target: {fileID: 5346459354708099349, guid: 031de2484a615bf438f7669a5d9b9a1e, type: 3}
+      propertyPath: m_Size.y
+      value: 2.8479586
+      objectReference: {fileID: 0}
+    - target: {fileID: 5346459354708099349, guid: 031de2484a615bf438f7669a5d9b9a1e, type: 3}
+      propertyPath: m_Offset.x
+      value: -0.027726173
+      objectReference: {fileID: 0}
+    - target: {fileID: 5346459354708099349, guid: 031de2484a615bf438f7669a5d9b9a1e, type: 3}
+      propertyPath: m_Offset.y
+      value: -0.013605893
+      objectReference: {fileID: 0}
     - target: {fileID: 6437400546692087835, guid: 031de2484a615bf438f7669a5d9b9a1e, type: 3}
       propertyPath: m_IsActive
       value: 0
@@ -11158,7 +11174,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 434211419363448451, guid: 1022a941861fb754f846c57fbe8027a5, type: 3}
       propertyPath: baseLifetime
-      value: 15
+      value: 8
       objectReference: {fileID: 0}
     - target: {fileID: 434211419363448451, guid: 1022a941861fb754f846c57fbe8027a5, type: 3}
       propertyPath: anchorMask.m_Bits
