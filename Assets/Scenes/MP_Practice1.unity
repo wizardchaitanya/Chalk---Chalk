@@ -11169,6 +11169,10 @@ PrefabInstance:
       value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 434211419363448451, guid: 1022a941861fb754f846c57fbe8027a5, type: 3}
+      propertyPath: eraseRadius
+      value: 0.6
+      objectReference: {fileID: 0}
+    - target: {fileID: 434211419363448451, guid: 1022a941861fb754f846c57fbe8027a5, type: 3}
       propertyPath: anchorRadius
       value: 0.7
       objectReference: {fileID: 0}
