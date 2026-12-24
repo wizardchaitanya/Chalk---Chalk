@@ -63,6 +63,13 @@ public class NetworkPlayer : NetworkBehaviour
     readonly List<float> stateBuf = new List<float>();
     float nextState;
 
+    // strokes are sent in small pieces so no packet gets big enough to be dropped on mobile data
+    const int PointsPerChunk = 40;              // 320 bytes of points
+    const float ChunkInterval = 0.05f;
+    readonly Queue<System.Action> outbox = new Queue<System.Action>();                       // keeps send order
+    readonly Dictionary<int, List<float>> incoming = new Dictionary<int, List<float>>();    // half-received strokes
+    float nextChunk;
+
     // name tag
     TextMeshPro nameTag;
     Collider2D bodyCol;
@@ -235,6 +242,8 @@ public class NetworkPlayer : NetworkBehaviour
     {
         owned.Clear();
         remoteStrokes.Clear();
+        outbox.Clear();
+        incoming.Clear();
     }
 
     public void ResetForRematch(Vector3 spawn)
@@ -268,21 +277,32 @@ public class NetworkPlayer : NetworkBehaviour
         int id = ++nextStrokeId;
         if (drawer.LastStroke) owned[id] = drawer.LastStroke;
 
-        var f = new float[pts.Length * 2];
-        for (int i = 0; i < pts.Length; i++) { f[i * 2] = pts[i].x; f[i * 2 + 1] = pts[i].y; }
-        StrokeRelayRpc(f, life, dyn, c.r, c.g, c.b, id, Now);
+        double sentAt = Now;
+        for (int start = 0; start < pts.Length; start += PointsPerChunk)
+        {
+            int count = Mathf.Min(PointsPerChunk, pts.Length - start);
+            var f = new float[count * 2];
+            for (int i = 0; i < count; i++) { f[i * 2] = pts[start + i].x; f[i * 2 + 1] = pts[start + i].y; }
+            bool last = start + count >= pts.Length;
+            outbox.Enqueue(() => StrokeRelayRpc(f, last, life, dyn, c.r, c.g, c.b, id, sentAt));
+        }
     }
 
     [Rpc(SendTo.Server)]
-    void StrokeRelayRpc(float[] f, float life, bool dyn, float r, float g, float b, int id, double sentAt)
+    void StrokeRelayRpc(float[] f, bool last, float life, bool dyn, float r, float g, float b, int id, double sentAt)
     {
-        StrokeRpc(f, life, dyn, r, g, b, id, sentAt);
+        StrokeRpc(f, last, life, dyn, r, g, b, id, sentAt);
     }
 
     [Rpc(SendTo.NotOwner)]
-    void StrokeRpc(float[] f, float life, bool dyn, float r, float g, float b, int id, double sentAt)
+    void StrokeRpc(float[] part, bool last, float life, bool dyn, float r, float g, float b, int id, double sentAt)
     {
-        var pts = new Vector2[f.Length / 2];
+        if (!incoming.TryGetValue(id, out var f)) incoming[id] = f = new List<float>();
+        f.AddRange(part);
+        if (!last) return;
+        incoming.Remove(id);
+
+        var pts = new Vector2[f.Count / 2];
         for (int i = 0; i < pts.Length; i++) pts[i] = new Vector2(f[i * 2], f[i * 2 + 1]);
 
         var s = drawer.SpawnStroke(pts, life, dyn, new Color(r, g, b, 1f));
@@ -349,7 +369,11 @@ public class NetworkPlayer : NetworkBehaviour
     [Rpc(SendTo.Owner)]
     void EraseRequestRpc(int id)
     {
-        if (owned.TryGetValue(id, out var s) && s && !s.IsPermanent) Destroy(s.gameObject);
+        if (owned.TryGetValue(id, out var s) && s && !s.IsPermanent)
+        {
+            if (chalk) chalk.Refund(s.ChalkCost);   // my stroke was erased by the opponent: chalk comes back to me
+            Destroy(s.gameObject);                  // PruneOwned tells the opponent
+        }
     }
 
     // my stroke was erased / crushed -> tell the opponent to remove their copy
@@ -361,7 +385,8 @@ public class NetworkPlayer : NetworkBehaviour
         foreach (int id in goneBuf)
         {
             owned.Remove(id);
-            StrokeGoneRelayRpc(id);
+            int gone = id;
+            outbox.Enqueue(() => StrokeGoneRelayRpc(gone));     // never overtakes the stroke itself
         }
     }
 
@@ -375,6 +400,11 @@ public class NetworkPlayer : NetworkBehaviour
         if (IsOwner)
         {
             PruneOwned();
+            if (outbox.Count > 0 && Time.unscaledTime >= nextChunk)
+            {
+                nextChunk = Time.unscaledTime + ChunkInterval;
+                outbox.Dequeue()();
+            }
             if (Mathf.Abs(health.Value - chalk.health) > 0.25f) health.Value = chalk.health;
             bool left = transform.localScale.x < 0f;
             if (facingLeft.Value != left) facingLeft.Value = left;

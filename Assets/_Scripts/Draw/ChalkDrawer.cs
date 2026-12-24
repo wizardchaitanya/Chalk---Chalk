@@ -40,6 +40,8 @@ public class ChalkDrawer : MonoBehaviour
     public bool dynamicMode;                // MP: true = strokes fall / move, false = static
     public bool erasing;                    // MP: pointer erases your own strokes
     public float eraseRadius = 0.4f;
+    public float doubleTapTime = 0.3f;   // max seconds between the two taps
+    public float doubleTapMm = 6f;       // max distance between the two taps
 
     [Header("Cursor (desktop)")]
     public Texture2D chalkCursor;
@@ -73,6 +75,9 @@ public class ChalkDrawer : MonoBehaviour
     bool holding;       // pointer is down (may be outside the drawable area)
     int drawFinger = -1;
     bool pointerIsTouch;
+    float lastTapTime = -10f;
+
+    Vector2 lastTapPos;
 
     public event System.Action<Color> StrokeBegan;
     public event System.Action<Vector2> PointAdded;
@@ -126,7 +131,9 @@ public class ChalkDrawer : MonoBehaviour
         ReadPointer(out Vector2 screenPos, out bool began, out bool ended, out bool held);
 
         // MP: a mouse click on a UI button must not start a stroke (touch already checks this)
-        if (began && !(MPMatchManager.Instance != null && OverUI(screenPos))) holding = true;
+        if (began && !(MPMatchManager.Instance != null && OverUI(screenPos))) holding = true;   // existing
+
+        if (began && holding && !erasing && !OverUI(screenPos) && DoubleTapErase(screenPos)) return;
 
         if (erasing && (MPMatchManager.Instance != null || tutorialMode))
         {
@@ -253,6 +260,26 @@ public class ChalkDrawer : MonoBehaviour
         }
     }
 
+    bool DoubleTapErase(Vector2 screenPos)
+    {
+        float dpi = Screen.dpi > 0f ? Screen.dpi : 160f;
+        bool isDouble = Time.unscaledTime - lastTapTime <= doubleTapTime
+                        && Vector2.Distance(screenPos, lastTapPos) <= doubleTapMm * dpi / 25.4f;
+        lastTapTime = Time.unscaledTime;
+        lastTapPos = screenPos;
+        if (!isDouble) return false;
+
+        erasedThisHold = false;
+        EraseAt(cam.ScreenToWorldPoint(screenPos));   // no finger offset: tap directly on the stroke
+        if (!erasedThisHold) return false;            // nothing erased: draw as normal
+
+        erasedThisHold = false;
+        lastTapTime = -10f;
+        holding = false;                              // this press doesn't draw
+        EraseDone?.Invoke();
+        return true;
+    }
+
     // ---- unified pointer: first free finger that starts off-UI, or the mouse ----
     void ReadPointer(out Vector2 pos, out bool began, out bool ended, out bool held)
     {
@@ -345,6 +372,7 @@ public class ChalkDrawer : MonoBehaviour
         if (points.Count == 0) return;
         if (points.Count >= 2)
         {
+            if (points.Count > 3) lastTapTime = -10f;
             BuildStroke();
             if (MPMatchManager.Instance != null && !MPDrawingPhase)
                 nextStrokeTime = Time.time + strokeCooldown;
