@@ -38,7 +38,8 @@ public class RoomService : MonoBehaviour
 
     // Unity Lobby needs 8+ characters, so a fixed prefix is added behind the scenes (players never see it)
     static string LobbyPw(string pw) { return string.IsNullOrEmpty(pw) ? null : "chalk-" + pw; }
-    const string RelayKey = "relay", HostKey = "host";
+    const string RelayKey = "relay", HostKey = "host", ModeKey = "mode";
+    const string RoomMode = "room", MatchMode = "match";   // match rooms are hidden from the room list
     const float HeartbeatEvery = 15f;
 
     // WebGL must use WebSockets over TLS. Android / PC use UDP (faster).
@@ -51,6 +52,8 @@ public class RoomService : MonoBehaviour
     public string LastError { get; private set; }
     public bool IsHost { get; private set; }
     public bool Busy { get; private set; }
+    public bool IsMatchmaking { get; private set; }       // survives the lobby scene reload
+    bool noOpenMatch;
     public bool InMatch;                                  // set true by the match manager once the match starts (room stays locked)
     public string RoomCode => lobby != null ? lobby.LobbyCode : null;   // invite code (host shows this)
     public string RoomName => lobby != null ? lobby.Name : null;
@@ -74,7 +77,13 @@ public class RoomService : MonoBehaviour
 
     // ---------------- host ----------------
     // password: empty = none, otherwise 8-64 chars (Unity Lobby rule). isPrivate = hidden from the list, invite code only.
-    public async Task<bool> CreateRoom(string roomName, string password, bool isPrivate)
+    public Task<bool> CreateRoom(string roomName, string password, bool isPrivate)
+    {
+        IsMatchmaking = false;
+        return HostRoom(roomName, password, isPrivate, RoomMode);
+    }
+
+    async Task<bool> HostRoom(string roomName, string password, bool isPrivate, string mode)
     {
         if (Busy) return false;
         Busy = true; LastError = null;
@@ -101,6 +110,7 @@ public class RoomService : MonoBehaviour
                 {
                     { RelayKey, new DataObject(DataObject.VisibilityOptions.Member, joinCode) },
                     { HostKey,  new DataObject(DataObject.VisibilityOptions.Public, PlayerProfile.PlayerName) },
+                    { ModeKey,  new DataObject(DataObject.VisibilityOptions.Public, mode, DataObject.IndexOptions.S1) },
                 }
             };
             if (string.IsNullOrWhiteSpace(roomName)) roomName = PlayerProfile.PlayerName + "'s room";
@@ -117,7 +127,7 @@ public class RoomService : MonoBehaviour
         {
             LastError = Clean(e);
             Debug.LogWarning("CreateRoom: " + e);
-            await Leave();
+            await LeaveRoom();
             return false;
         }
         finally { Busy = false; }
@@ -135,7 +145,8 @@ public class RoomService : MonoBehaviour
                 Count = 25,
                 Filters = new List<QueryFilter>
                 {
-                    new QueryFilter(QueryFilter.FieldOptions.AvailableSlots, "0", QueryFilter.OpOptions.GT)
+                    new QueryFilter(QueryFilter.FieldOptions.AvailableSlots, "0", QueryFilter.OpOptions.GT),
+                    new QueryFilter(QueryFilter.FieldOptions.S1, RoomMode, QueryFilter.OpOptions.EQ)
                 },
                 Order = new List<QueryOrder> { new QueryOrder(false, QueryOrder.FieldOptions.Created) }
             };
@@ -152,6 +163,69 @@ public class RoomService : MonoBehaviour
     public static string HostName(Lobby l)
     {
         return l != null && l.Data != null && l.Data.TryGetValue(HostKey, out var d) ? d.Value : "Someone";
+    }
+
+    // ---------------- matchmaking ----------------
+    static List<QueryFilter> MatchFilters()
+    {
+        return new List<QueryFilter>
+        {
+            new QueryFilter(QueryFilter.FieldOptions.AvailableSlots, "0", QueryFilter.OpOptions.GT),
+            new QueryFilter(QueryFilter.FieldOptions.S1, MatchMode, QueryFilter.OpOptions.EQ)
+        };
+    }
+
+    // join a waiting player, or create a hidden room and wait for one
+    public async Task<bool> FindMatch()
+    {
+        if (Busy) return false;
+        IsMatchmaking = true;
+        noOpenMatch = false;
+        bool joined = await JoinInternal(async () =>
+        {
+            try
+            {
+                return await LobbyService.Instance.QuickJoinLobbyAsync(
+                    new QuickJoinLobbyOptions { Filter = MatchFilters() });
+            }
+            catch (LobbyServiceException e) when (e.Reason == LobbyExceptionReason.NoOpenLobbies)
+            {
+                noOpenMatch = true;
+                throw;
+            }
+        });
+        if (joined) return true;
+        if (!noOpenMatch || !IsMatchmaking) return false;   // real error, or cancelled
+        return await HostRoom("Match", null, false, MatchMode);
+    }
+
+    // Two players who pressed the button together can both end up hosting.
+    // The NEWER room's host leaves and joins the OLDER room. Returns true if it moved.
+    public async Task<bool> MergeIntoOlderMatch()
+    {
+        if (Busy || !IsHost || lobby == null || InMatch) return false;
+        var mine = lobby;
+        try
+        {
+            var r = await LobbyService.Instance.QueryLobbiesAsync(
+                new QueryLobbiesOptions { Count = 25, Filters = MatchFilters() });
+
+            foreach (var other in r.Results)
+            {
+                bool older = other.Created < mine.Created ||
+                             (other.Created == mine.Created && string.CompareOrdinal(other.Id, mine.Id) < 0);
+                if (other.Id == mine.Id || !older) continue;
+
+                var nm = NetworkManager.Singleton;
+                if (!IsMatchmaking || lobby == null || !nm || nm.ConnectedClientsList.Count >= MaxPlayers) return false;
+
+                await LeaveRoom();
+                await JoinById(other.Id, null);   // if this fails, the next search step starts over
+                return true;
+            }
+        }
+        catch (Exception e) { Debug.LogWarning("Merge: " + e.Message); }
+        return false;
     }
 
     // ---------------- join ----------------
@@ -194,7 +268,7 @@ public class RoomService : MonoBehaviour
         {
             LastError = Clean(e);
             Debug.LogWarning("Join: " + e);
-            await Leave();
+            await LeaveRoom();
             return false;
         }
         finally { Busy = false; }
@@ -202,6 +276,12 @@ public class RoomService : MonoBehaviour
 
     // ---------------- leave ----------------
     public async Task Leave()
+    {
+        IsMatchmaking = false;
+        await LeaveRoom();
+    }
+
+    async Task LeaveRoom()
     {
         var l = lobby; bool host = IsHost;
         lobby = null; IsHost = false; InMatch = false;

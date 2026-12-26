@@ -24,6 +24,7 @@ public class MPLobby : MonoBehaviour
     public Transform roomButtonContainer;             // Layout Group
     public TMP_Text emptyText;                        // "No rooms yet" (optional)
     public Button openCreateButton;                   // "Create room"
+    public Button matchmakingButton;                  // "Matchmaking"
     public Button refreshButton;                      // optional
     public float refreshInterval = 2f;
     public TMP_InputField codeInput;                  // invite code
@@ -61,6 +62,8 @@ public class MPLobby : MonoBehaviour
     readonly Dictionary<string, MPMapButton> rows = new Dictionary<string, MPMapButton>();
     bool busy, polling, started;
     float nextPoll;
+    bool searching, stepping;                         // matchmaking
+    float nextSearch;
     string pendingId, pendingCode;                    // room waiting for a password
 
     void Start()
@@ -71,6 +74,7 @@ public class MPLobby : MonoBehaviour
         Hook(openCreateButton, () => { AudioManager.UIClick(); Show(View.Create); });
         Hook(refreshButton, () => { AudioManager.UIClick(); nextPoll = 0f; });
         Hook(joinCodeButton, JoinByCode);
+        Hook(matchmakingButton, StartMatchmaking);
         Hook(createButton, CreateRoom);
         Hook(createCancelButton, () => { AudioManager.UIClick(); Show(View.Browse); });
         Hook(joinPasswordConfirm, ConfirmPassword);
@@ -85,11 +89,18 @@ public class MPLobby : MonoBehaviour
         if (roomNameInput) roomNameInput.characterLimit = 24;
 
         // the scene can reload on the client when NGO syncs it with the host: restore the waiting view
+        searching = rs.IsMatchmaking;
+        nextSearch = Time.unscaledTime + 10f;
         if (rs.InRoom)
         {
             Show(View.Waiting);
             SetWaiting();
             if (rs.IsHost) WatchForOpponent();
+        }
+        else if (searching)
+        {
+            Show(View.Waiting);
+            SetWaiting();
         }
         else
         {
@@ -123,6 +134,7 @@ public class MPLobby : MonoBehaviour
     {
         busy = on;
         if (openCreateButton) openCreateButton.interactable = !on;
+        if (matchmakingButton) matchmakingButton.interactable = !on;
         if (joinCodeButton) joinCodeButton.interactable = !on;
         if (createButton) createButton.interactable = !on;
         if (joinPasswordConfirm) joinPasswordConfirm.interactable = !on;
@@ -131,6 +143,15 @@ public class MPLobby : MonoBehaviour
 
     void SetWaiting()
     {
+        if (searching)
+        {
+            if (copyCodeButton) copyCodeButton.gameObject.SetActive(false);
+            if (roomCodeText) roomCodeText.text = "";
+            bool found = rs.InRoom && !rs.IsHost;
+            if (waitingText) waitingText.text = found ? "Opponent found! Starting..." : "Searching for an opponent...";
+            Status("Matchmaking");
+            return;
+        }
         if (copyCodeButton) copyCodeButton.gameObject.SetActive(rs.IsHost);
         if (rs.IsHost)
         {
@@ -149,6 +170,8 @@ public class MPLobby : MonoBehaviour
     // ---------------- room list ----------------
     void Update()
     {
+        if (searching && !stepping && !started && Time.unscaledTime >= nextSearch) SearchStep();
+
         if (view != View.Browse || busy || polling || Time.unscaledTime < nextPoll) return;
         nextPoll = Time.unscaledTime + refreshInterval;
         Poll();
@@ -190,6 +213,45 @@ public class MPLobby : MonoBehaviour
         }
 
         if (emptyText) emptyText.gameObject.SetActive(list.Count == 0);
+    }
+
+    // ---------------- matchmaking ----------------
+    void StartMatchmaking()
+    {
+        if (busy || searching) return;
+        AudioManager.UIClick();
+        searching = true;
+        started = false;
+        nextSearch = 0f;
+        Show(View.Waiting);
+        SetWaiting();
+    }
+
+    // runs on the first press, then every 10-14 s while still waiting (keeps within Lobby rate limits)
+    async void SearchStep()
+    {
+        stepping = true;
+        if (!rs.InRoom)
+        {
+            bool ok = await rs.FindMatch();
+            if (this == null) return;
+            if (ok && searching)
+            {
+                SetWaiting();
+                if (rs.IsHost) WatchForOpponent();
+            }
+            else if (searching) Status((rs.LastError ?? "Could not search") + " - retrying...");
+        }
+        else if (rs.IsHost)
+        {
+            bool moved = await rs.MergeIntoOlderMatch();
+            if (this == null) return;
+            if (moved && searching) SetWaiting();
+        }
+        stepping = false;
+        nextSearch = Time.unscaledTime + Random.Range(10f, 14f);
+
+        if (!searching) Cancel();                     // Cancel was pressed while we were busy
     }
 
     // ---------------- create ----------------
@@ -315,7 +377,9 @@ public class MPLobby : MonoBehaviour
     async void Cancel()
     {
         AudioManager.UIClick();
+        searching = false;
         SetBusy(true);
+        if (stepping) { Status("Cancelling..."); return; }   // SearchStep finishes, then calls this again
         var nm = NetworkManager.Singleton;
         if (nm && nm.SceneManager != null) nm.SceneManager.OnSynchronizeComplete -= OnClientSynced;
         await rs.Leave();
@@ -337,10 +401,18 @@ public class MPLobby : MonoBehaviour
     // host is gone / connection dropped (client side)
     async void OnDisconnected(string reason)
     {
+        bool keepSearching = searching;
         await rs.Leave();
         if (this == null) return;
         started = false;
         SetBusy(false);
+        if (keepSearching && searching)               // opponent/host vanished: go back into the queue
+        {
+            nextSearch = Time.unscaledTime + 3f;
+            Show(View.Waiting);
+            SetWaiting();
+            return;
+        }
         Show(View.Browse);
         Status(reason);
     }

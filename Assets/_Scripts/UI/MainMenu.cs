@@ -10,7 +10,7 @@ public class MainMenu : MonoBehaviour
 
     [Header("Panels")]
     public GameObject mainPanel;
-    public GameObject levelsPanel;
+    //public GameObject levelsPanel;
     public GameObject charactersPanel;              // character + chalk colour picker
 
     [Header("Level select")]
@@ -22,13 +22,15 @@ public class MainMenu : MonoBehaviour
 
     public string tutorialSceneName = "MP_Tutorial";
     public void PlayPractice() { AudioManager.UIClick(); SceneManager.LoadScene(practiceSceneName); }
+    public HandChoiceUI handChoice;
 
     void Start()
     {
 
         if (PlayerProfile.HasName && !PlayerProfile.TutorialDone)
         {
-            SceneManager.LoadScene(tutorialSceneName);
+            if (handChoice && HandChoiceUI.NeedsAsk) handChoice.Open(() => SceneManager.LoadScene(tutorialSceneName));
+            else SceneManager.LoadScene(tutorialSceneName);
             return;
         }
         Time.timeScale = 1f;
@@ -40,7 +42,7 @@ public class MainMenu : MonoBehaviour
     public void ShowMain()
     {
         mainPanel.SetActive(true);
-        levelsPanel.SetActive(false);
+        //levelsPanel.SetActive(false);
         if (charactersPanel) charactersPanel.SetActive(false);
     }
 
@@ -51,7 +53,7 @@ public class MainMenu : MonoBehaviour
     {
         AudioManager.UIClick();
         mainPanel.SetActive(false);
-        levelsPanel.SetActive(false);
+        //levelsPanel.SetActive(false);
         if (charactersPanel) charactersPanel.SetActive(true);
     }
 
@@ -59,7 +61,7 @@ public class MainMenu : MonoBehaviour
     {
         AudioManager.UIClick();
         mainPanel.SetActive(false);
-        levelsPanel.SetActive(true);
+        //levelsPanel.SetActive(true);
         BuildLevelButtons();
     }
 

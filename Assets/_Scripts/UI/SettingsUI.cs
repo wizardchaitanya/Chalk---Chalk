@@ -18,6 +18,9 @@ public class SettingsUI : MonoBehaviour
     public Toggle tiltToggle;               // left / right tilt on / off
     public Slider tiltSensitivitySlider;
 
+    [Header("left-handed toggle")]
+    public Toggle leftHandToggle;     // put it inside mobileSection
+
     [Header("Optional value labels")]
     public TMP_Text masterText, musicText, sfxText, jumpText, tiltText;
 
@@ -37,6 +40,7 @@ public class SettingsUI : MonoBehaviour
 
         if (mobileSection) mobileSection.SetActive(Application.isMobilePlatform || Application.isEditor);
         if (panel && panel != gameObject) panel.SetActive(false);
+        if (leftHandToggle) leftHandToggle.onValueChanged.AddListener(v => { AudioManager.UIClick(); GameSettings.LeftHanded = v; });
     }
 
     void Hook(Slider s, System.Action<float> set)
@@ -70,6 +74,7 @@ public class SettingsUI : MonoBehaviour
         Set(jumpSensitivitySlider, GameSettings.JumpSensitivity);
         Set(tiltSensitivitySlider, GameSettings.TiltSensitivity);
         if (tiltToggle) tiltToggle.SetIsOnWithoutNotify(GameSettings.TiltEnabled);
+        if (leftHandToggle) leftHandToggle.SetIsOnWithoutNotify(GameSettings.LeftHanded);
         Refresh();
     }
 

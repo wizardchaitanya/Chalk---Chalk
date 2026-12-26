@@ -9,6 +9,7 @@ public static class GameSettings
     static bool loaded;
     static float master = 1f, music = 0.5f, sfx = 1f, jump = 0.5f, tilt = 0.5f;
     static bool tiltOn = true;
+    static bool leftHand;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     static void ResetStatics() { loaded = false; Changed = null; }
@@ -23,6 +24,7 @@ public static class GameSettings
         jump   = PlayerPrefs.GetFloat("set_jump", 0.5f);
         tilt   = PlayerPrefs.GetFloat("set_tilt", 0.5f);
         tiltOn = PlayerPrefs.GetInt("set_tilt_on", 1) == 1;
+        leftHand = PlayerPrefs.GetInt("set_left_hand", 0) == 1;
     }
 
     static void Set(ref float field, string key, float v)
@@ -49,4 +51,19 @@ public static class GameSettings
     public static float Scale(float s) { return Mathf.Pow(3f, 1f - 2f * s); }
 
     public static void Save() { PlayerPrefs.Save(); }
+
+    public static bool HandChosen => PlayerPrefs.GetInt("set_hand_chosen", 0) == 1;
+
+    public static bool LeftHanded
+    {
+        get { Load(); return leftHand; }
+        set
+        {
+            Load();
+            leftHand = value;
+            PlayerPrefs.SetInt("set_left_hand", value ? 1 : 0);
+            PlayerPrefs.SetInt("set_hand_chosen", 1);
+            Changed?.Invoke();
+        }
+    }
 }
