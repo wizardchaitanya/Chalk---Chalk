@@ -118,9 +118,11 @@ public class RankedProfileUI : MonoBehaviour
         if (currentRankText != null)
         {
             currentRankText.text =
-                data.CurrentRank + " " + data.CurrentRankLevel;
+                RankSystem.GetRankDisplayName(data.CurrentRP)
+                + " " + data.CurrentRankLevel;
 
-            currentRankText.color = GetRankColor(data.CurrentRank);
+            currentRankText.color =
+                RankSystem.GetRankColor(data.CurrentRank);
         }
 
         if (winsText != null)
@@ -139,85 +141,13 @@ public class RankedProfileUI : MonoBehaviour
         UpdateRankProgress(data.CurrentRP, data.CurrentRank);
     }
 
-    private Color GetRankColor(PlayerRank rank)
-    {
-        switch (rank)
-        {
-            case PlayerRank.ChalkDust:
-                return Color.gray;
-
-            case PlayerRank.Scribbler:
-                return new Color(0.45f, 0.8f, 0.65f);
-
-            case PlayerRank.Sketcher:
-                return new Color(0.3f, 0.75f, 1f);
-
-            case PlayerRank.Draftsman:
-                return new Color(0.65f, 0.55f, 1f);
-
-            case PlayerRank.Illustrator:
-                return new Color(1f, 0.55f, 0.8f);
-
-            case PlayerRank.ChalkMaster:
-                return new Color(1f, 0.65f, 0.25f);
-
-            case PlayerRank.Legend:
-                return goldColor;
-
-            default:
-                return Color.white;
-        }
-    }
-
     private void UpdateRankProgress(float rp, PlayerRank rank)
     {
-        float lowerLimit = 0f;
-        float upperLimit = 800f;
+        float progress =
+            RankSystem.GetProgressWithinRank(rp);
 
-        switch (rank)
-        {
-            case PlayerRank.ChalkDust:
-                lowerLimit = 0f;
-                upperLimit = 800f;
-                break;
-
-            case PlayerRank.Scribbler:
-                lowerLimit = 800f;
-                upperLimit = 1000f;
-                break;
-
-            case PlayerRank.Sketcher:
-                lowerLimit = 1000f;
-                upperLimit = 1200f;
-                break;
-
-            case PlayerRank.Draftsman:
-                lowerLimit = 1200f;
-                upperLimit = 1400f;
-                break;
-
-            case PlayerRank.Illustrator:
-                lowerLimit = 1400f;
-                upperLimit = 1600f;
-                break;
-
-            case PlayerRank.ChalkMaster:
-                lowerLimit = 1600f;
-                upperLimit = 1800f;
-                break;
-
-            case PlayerRank.Legend:
-                lowerLimit = 1800f;
-                upperLimit = 1800f;
-                break;
-        }
-
-        float progress = upperLimit > lowerLimit
-            ? Mathf.Clamp01((rp - lowerLimit) /
-                            (upperLimit - lowerLimit))
-            : 1f;
-
-        Color rankColor = GetRankColor(rank);
+        Color rankColor =
+            RankSystem.GetRankColor(rank);
 
         if (rankProgressSlider != null)
         {
@@ -239,7 +169,7 @@ public class RankedProfileUI : MonoBehaviour
 
             rankProgressText.text = rank == PlayerRank.Legend
                 ? "MAXIMUM RANK REACHED"
-                : Mathf.Max(0f, upperLimit - rp).ToString("0")
+                : RankSystem.GetRPToNextRank(rp).ToString("0")
                   + " RP TO NEXT RANK";
         }
     }

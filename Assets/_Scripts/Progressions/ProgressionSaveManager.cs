@@ -13,7 +13,9 @@ public static class ProgressionSaveManager
     {
         if (string.IsNullOrWhiteSpace(playerId) || data == null)
         {
-            Debug.LogError("Cannot save progression: Invalid player ID or data.");
+            Debug.LogError(
+                "Cannot save progression: Invalid player ID or data."
+            );
             return;
         }
 
@@ -25,34 +27,50 @@ public static class ProgressionSaveManager
         Debug.Log("Player progression saved successfully.");
     }
 
-    // Load player progression.
+    // Load existing player progression.
+    // Returns null if no save exists.
     public static PlayerProgressionData Load(string playerId)
     {
         if (string.IsNullOrWhiteSpace(playerId))
         {
-            Debug.LogError("Cannot load progression: Invalid player ID.");
-            return new PlayerProgressionData();
+            Debug.LogError(
+                "Cannot load progression: Invalid player ID."
+            );
+            return null;
         }
 
         string key = GetSaveKey(playerId);
 
         if (!PlayerPrefs.HasKey(key))
         {
-            return new PlayerProgressionData();
+            Debug.Log("No saved progression found.");
+            return null;
         }
 
         string json = PlayerPrefs.GetString(key);
 
-        PlayerProgressionData data = JsonUtility.FromJson<PlayerProgressionData>(json);
+        PlayerProgressionData data =
+            JsonUtility.FromJson<PlayerProgressionData>(json);
 
-        return data ?? new PlayerProgressionData();
+        if (data == null)
+        {
+            Debug.LogError("Failed to load progression data.");
+            return null;
+        }
+
+        Debug.Log("Player progression loaded successfully.");
+
+        return data;
     }
 
-    // Delete player progression.
+    // Delete a specific player's progression.
     public static void DeleteSave(string playerId)
     {
         if (string.IsNullOrWhiteSpace(playerId))
+        {
+            Debug.LogError("Cannot delete save: Invalid player ID.");
             return;
+        }
 
         string key = GetSaveKey(playerId);
 
@@ -60,6 +78,12 @@ public static class ProgressionSaveManager
         {
             PlayerPrefs.DeleteKey(key);
             PlayerPrefs.Save();
+
+            Debug.Log("Player progression deleted successfully.");
+        }
+        else
+        {
+            Debug.Log("No progression save found to delete.");
         }
     }
 }
