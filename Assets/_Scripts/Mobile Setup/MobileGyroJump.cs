@@ -34,7 +34,11 @@ public class MobileGyroJump : MonoBehaviour
 
     void Update()
     {
-        if (!enableGyroJump) return;
+        if (!enableGyroJump || !GameSettings.GyroJumpEnabled)
+        {
+            lastAccel = Input.acceleration;   // no false jump when switched back on
+            return;
+        }
 
         bool flick = false;
         float value = 0f;

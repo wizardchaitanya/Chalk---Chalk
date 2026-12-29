@@ -355,15 +355,22 @@ public class MPMatchManager : NetworkBehaviour
             ProgressionNetworkBridge.Instance.ProcessMatchResult(winner);
         }
 
-        ResultRpc(winner);
+        // Scribbles: only completed matchmaking matches pay. Created rooms (private) and practice don't.
+        bool paid = !Solo && !practiceMode && RoomService.Instance.IsMatchmaking
+                    && NetworkManager.Singleton.ConnectedClientsList.Count == 2;
+
+        ResultRpc(winner, paid);
     }
 
     [Rpc(SendTo.Everyone)]
-    void ResultRpc(ulong winner)
+    void ResultRpc(ulong winner, bool paid)
     {
         finished = true;
         SetPhase(MPPhase.Finished);
-        ShowResult(winner == NetworkManager.Singleton.LocalClientId ? "YOU WIN!" : "YOU LOSE");
+        bool won = winner == NetworkManager.Singleton.LocalClientId;
+        if (paid) Wallet.GrantMatch(won);      // before ShowResult so the panel can display it
+        else Wallet.ClearLastReward();
+        ShowResult(won ? "YOU WIN!" : "YOU LOSE");
     }
 
     // the other player left (host side), or the host is gone (client side)
@@ -380,6 +387,7 @@ public class MPMatchManager : NetworkBehaviour
         StopAllCoroutines();
         SetPhase(MPPhase.Finished);
         if (countdownText) countdownText.text = "";
+        Wallet.ClearLastReward();              // abandoned match: no pay
         ShowResult("Opponent left - you win!");
         if (rematchButton) rematchButton.gameObject.SetActive(false);
     }

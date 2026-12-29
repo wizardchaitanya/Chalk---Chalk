@@ -10,6 +10,7 @@ public static class GameSettings
     static float master = 1f, music = 0.5f, sfx = 1f, jump = 0.5f, tilt = 0.5f;
     static bool tiltOn = true;
     static bool leftHand;
+    static bool gyroJumpOn = true;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     static void ResetStatics() { loaded = false; Changed = null; }
@@ -25,6 +26,7 @@ public static class GameSettings
         tilt   = PlayerPrefs.GetFloat("set_tilt", 0.5f);
         tiltOn = PlayerPrefs.GetInt("set_tilt_on", 1) == 1;
         leftHand = PlayerPrefs.GetInt("set_left_hand", 0) == 1;
+        gyroJumpOn = PlayerPrefs.GetInt("set_gyro_jump_on", 1) == 1;
     }
 
     static void Set(ref float field, string key, float v)
@@ -65,5 +67,11 @@ public static class GameSettings
             PlayerPrefs.SetInt("set_hand_chosen", 1);
             Changed?.Invoke();
         }
+    }
+
+    public static bool GyroJumpEnabled
+    {
+        get { Load(); return gyroJumpOn; }
+        set { Load(); gyroJumpOn = value; PlayerPrefs.SetInt("set_gyro_jump_on", value ? 1 : 0); Changed?.Invoke(); }
     }
 }

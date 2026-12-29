@@ -2044,7 +2044,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &702178033
 RectTransform:
   m_ObjectHideFlags: 0
@@ -9399,6 +9399,10 @@ PrefabInstance:
       propertyPath: m_RaycastTarget
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 8482107566515571881, guid: b71893783c7493241b88e985bbcc820f, type: 3}
+      propertyPath: m_IsActive
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 8725579553023067872, guid: b71893783c7493241b88e985bbcc820f, type: 3}
       propertyPath: m_IsActive
       value: 0
@@ -9492,7 +9496,7 @@ MonoBehaviour:
   drawer: {fileID: 1959844107}
   panel: {fileID: 1012382193}
   timerText: {fileID: 246430411}
-  toolButton: {fileID: 702178034}
+  toolButton: {fileID: 0}
   toolIcon: {fileID: 0}
   chalkSprite: {fileID: 0}
   eraserSprite: {fileID: 0}
@@ -9510,7 +9514,7 @@ MonoBehaviour:
   sharedPanel: {fileID: 1610229584}
   sharedInstruction: 
   sharedInstructionTimer: 
-  raceEraseButton: {fileID: 1942030210}
+  raceEraseButton: {fileID: 0}
   raceEraseKey: 101
   raceEraseCooldownFill: {fileID: 1803139702}
   raceEraseCooldownText: {fileID: 0}
@@ -10880,7 +10884,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &1942030209
 RectTransform:
   m_ObjectHideFlags: 0

@@ -1271,7 +1271,7 @@ MonoBehaviour:
   m_HandleRect: {fileID: 380578593}
   m_Direction: 2
   m_Value: 0
-  m_Size: 1
+  m_Size: 0.9994841
   m_NumberOfSteps: 0
   m_OnValueChanged:
     m_PersistentCalls:
@@ -5371,7 +5371,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   mapScenes:
-  - MP_Map_Shared
+  - MP_Map2_Shared
   menuSceneName: MainMenu
   browsePanel: {fileID: 1294686782}
   roomButtonPrefab: {fileID: 6385226694093644877, guid: 512ebfce4b3a7b2438f6c2f325efbaad, type: 3}
@@ -7104,7 +7104,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: 0, y: 0}
+  m_AnchoredPosition: {x: 0, y: 0.00022939617}
   m_SizeDelta: {x: 0, y: 300}
   m_Pivot: {x: 0, y: 1}
 --- !u!114 &1662919343
